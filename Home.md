@@ -4,8 +4,8 @@ Welcome to the bil-to-boogie-translator wiki!
 
 
 # TODO List
-* one
-* two
+* one?
+* two?
 
 # Future Ideas
 * infer loop invariants
