@@ -9,7 +9,7 @@ Welcome to the bil-to-boogie-translator wiki!
 # TODO List
 * review intermediate representation (State data structure)
 * cleanup generation of memory accesses
-** separate stack from heap (more reliably)
+  - separate stack from heap (more reliably)
 * start with simple boolean security levels
 * etc?
 
