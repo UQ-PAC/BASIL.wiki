@@ -1,9 +1,26 @@
 Welcome to the bil-to-boogie-translator wiki!
 
 # Architecture Overview of the Translator
- * Parser
- * Analysis phases (including verification conditions)
- * Boogie code generation
+## Parser
+
+[Unfinished]
+
+The parser has two stages, the parsing phase and the walking phase.
+
+### Parsing phase
+
+In the parsing phase primarily depends on the rules laid out in the BilAdt.g4 grammar file. The text is converted into lexical tokens, which are then parsed to form a parse tree.
+
+Antlr does this by compiling (converting?) the grammar into java source, which is capable of taking a string input and creating the aforementioned parse tree.
+
+### Walking/Listening phase 
+
+The Walking/Listening phase primarily depends on the AdtStatementLoader.scala file. The Antlr walker essentially traverses the parse tree generated in the previous phase, and performs actions when entering and exiting each token.
+
+The primary goal of this stage is to produce a "State" data structure from our parse tree, which is our representation of the program. We output information from this stage such as the list of statements, and we also keep a dictionary of expressions which we use in the statements.
+
+## Analysis phases (including verification conditions)
+## Boogie code generation
 
 
 # TODO List
