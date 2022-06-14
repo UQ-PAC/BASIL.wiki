@@ -24,10 +24,13 @@ The primary goal of this stage is to produce a "State" data structure from our p
 
 
 # TODO List
-* review intermediate representation (State data structure)
-* add some examples for new ADT parser
-* update readme on how to run new examples
-* update tests
+* minor fixes to old-state version:
+  - turning off constant propagation
+  - adding examples.
+  - update readme on how to run new examples
+* New Intermediate Representation (IR) Design:
+  - review intermediate representation (State data structure)
+  - update tests
 * investigate ARM stack semantics
 * cleanup generation of memory accesses
 * generating rely-guarantee & verification conditions only when needed (memory accesses, branches etc)
