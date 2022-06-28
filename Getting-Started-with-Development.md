@@ -1,6 +1,6 @@
 # Getting started with IntelliJ
 
-**This guide assumes that you have scala, sbt and ANTLR4 installed on your device. If this is not the case, see the README for instructions on how to install them.**
+**This guide assumes that you have java, scala, sbt and ANTLR4 installed on your device. If this is not the case, see the README for instructions on how to install them.**
 
 It's also not necessary to use IntelliJ, other IDEs and text editors can definitely work. However, getting the code to run, and specifically getting the debugger to work is a non-trivial task, so there are instruction here on how to set up everything with IntelliJ.
 
