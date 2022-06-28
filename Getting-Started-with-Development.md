@@ -17,10 +17,10 @@ Note: For large files / complicated parse trees, this can cause a lot of lag and
 
 In order to get IntelliJ to work, we must correctly mark the source directories in this project. Because we have generated source files (i.e. from antlr4), it slightly more involved than a normal project.
 
-### Folders that should be marked at source
+### Folders that should be marked as source
 - src/main/java
 - src/main/scala
-### Folders that should be marked at generated source
+### Folders that should be marked as generated source
 - target/scala-x.x.x/src_managed/main/antlr4
 
 ### Folders that shouldn't be marked as source (or generated source)
