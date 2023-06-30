@@ -1,7 +1,7 @@
 
 # ADT to BASIL IR
 
-Analysis is performed over the tool's own internal IR, [BASIL IR](#basil-ir). To do so, we need a way to take a program (assumed: binary), and transform it into this IR. To do this we use a tool to lift the Binary into an ADT (Abstract Data Type) - BAP lifts the ARM binary into its own IR, which it can then output as an [ADT](https://github.com/BinaryAnalysisPlatform/bap/wiki/ADT).
+Analysis is performed over the tool's own internal IR, [BASIL IR](#basil-ir). To do so, we need a way to take a program (assumed: binary), and transform it into this IR. To do this we use a tool to lift the Binary into an ADT (Abstract Data Type) - BAP lifts the ARM binary into its own IR, which it can then output as an [ADT](https://github.com/BinaryAnalysisPlatform/bap/wiki/ADT). We parse this ADT into an internal representation of what BAP lifted, and then translate this into our IR. This is then what is used to perform analysis on, and later translate into Boogie. An overview of the translating processes is given here.
 
 ![](images/parser.png)
 
@@ -14,11 +14,26 @@ val adtLexer = BilAdtLexer(CharStreams.fromFileName(fileName))
 val tokens = CommonTokenStream(adtLexer)
 val parser = BilAdtParser(tokens)
 ```
-The `parser` object then stores the parsed ADT (Abstract Data Tree) of the program. We then walk the ADT in `AdtStatementLoader`
 
 ## Walking Phase
+The `parser` object then stores the parsed ADT (Abstract Data Tree) of the program. We then walk the ADT in [`AdtStatementLoader`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/translating/AdtStatementLoader.scala#L13), which happens [here](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/util/RunUtils.scala#L34).
+
+```Scala
+val program = AdtStatementLoader.visitProject(parser.project())
+```
+As the ADT is walked we transform tokenised ADT nodes into internal BAP IR structures, all defined [here](https://github.com/UQ-PAC/bil-to-boogie-translator/tree/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/bap). For example, a parsed direct call, stored by the parser as a `DirectCallContext`, will be [converted](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/translating/AdtStatementLoader.scala#L112) into a [`BAPDirectCall`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/bap/BAPStatement.scala#L5).
+
+These are all collated into a [`BAPProgram`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/bap/BAPProgram.scala#L5), which is essentially a list of [functions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/bap/BAPProgram.scala#L19) in the program, and known [memory sections](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/bap/BAPProgram.scala#L46), as represented by BAP.
 
 ## Translating Phase
+
+We now have an internal representation of the program we want to analyse, stored as a mapping of how BAP lifted it. Instead of performing analysis on this, we translate this into our own [IR](#basil-ir). The BASIL IR was designed to be easily translated into Boogie, meaning any transformations of the program structure resulting from analyses should not hamper our ability to translate into Boogie.
+
+With the ADT, we then [match up](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/util/RunUtils.scala#L41) symbol names with procedures in the ADT via the output of `readelf`, stored in the associated `.relf`. This helps us identify external functions, internal functions, and global variables.
+
+The `BAPProgram` is then [translated](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/util/RunUtils.scala#L68) into an IR [`Program`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Program.scala#L7) via [`BAPToIR`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/translating/BAPToIR.scala#L9).
+
+We then [remove external functions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/util/RunUtils.scala#L85) that we wish to ignore for analysis (such as `printf`), and [clean up](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/util/RunUtils.scala#L86) some BAP naming artefacts. At this point we have a BASIL IR of the program which we can then perform analyses over, and later translate to Boogie IVL.
 
 ## Derivation of the ADT grammar
 
@@ -33,13 +48,13 @@ For example, `exp` and `term` are subclasses of `ADT`, and thus in the grammar w
     Int(18446744073709551614, 64).
 
 
-
-
 # BASIL IR
 
 The internal IR is designed such that it will translate easily to Boogie's IVL. 
 
 ![](images/basil_ir.png)
+
+
 
 # Analyses
 
