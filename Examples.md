@@ -1,4 +1,5 @@
-NOTE: This information is outdated. For a list of examples, see the [examples](https://github.com/UQ-PAC/bil-to-boogie-translator/tree/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/examples) folder.
+### NOTE 
+This information is possibly outdated. For a list of examples to check for yourself, see the [examples](https://github.com/UQ-PAC/bil-to-boogie-translator/tree/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/examples) folder.
 
 ## Verification Status
 | Example                    | Verification status |
