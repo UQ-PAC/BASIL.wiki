@@ -29,7 +29,7 @@ These are all collated into a [`BAPProgram`](https://github.com/UQ-PAC/bil-to-bo
 
 We now have an internal representation of the program we want to analyse, stored as a mapping of how BAP lifted it. Instead of performing analysis on this, we translate this into our own [IR](#basil-ir). The BASIL IR was designed to be easily translated into Boogie, meaning any transformations of the program structure resulting from analyses should not hamper our ability to translate into Boogie.
 
-With the ADT, we then [match up](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/util/RunUtils.scala#L41) symbol names with procedures in the ADT via the output of `readelf`, stored in the associated `.relf`. This helps us identify external functions, internal functions, and global variables.
+With the ADT parsed, we then [match up](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/util/RunUtils.scala#L41) symbol names with procedures in the ADT via the output of `readelf`, stored in the associated `.relf`. This helps us identify external functions, internal functions, and global variables.
 
 The `BAPProgram` is then [translated](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/util/RunUtils.scala#L68) into an IR [`Program`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Program.scala#L7) via [`BAPToIR`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/translating/BAPToIR.scala#L9).
 
@@ -50,11 +50,80 @@ For example, `exp` and `term` are subclasses of `ADT`, and thus in the grammar w
 
 # BASIL IR
 
-The internal IR is designed such that it will translate easily to Boogie's IVL. 
+The internal IR is designed such that it will translate easily to Boogie's IVL. The layout of a program is given:
 
 ![](images/basil_ir.png)
 
+## [Program](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Program.scala#L7)
 
+Similar to BAP, this simply stores a list of known functions ([procedures](#procedure)) and [memory regions](#memory-section).
+
+## [Procedure](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Program.scala#L32)
+
+A procedure is a representation of a function call, e.g. `__libc_start_main`. It stores
+
+- `name`    : the function's string representation (e.g. `"__libc_start_main"`).
+- `address` : offset into the binary.
+- `blocks`  : a list of blocks in the procedure. See [Block](#block) for an explanation of what constitutes a block.
+- `calls`   : a list of function calls made by blocks in this procedure.
+
+## [Memory Section](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Program.scala#L54)
+
+Represents an abstract region of memory. It has an `address` and a number of bytes in `size`. It can also store a sequence of `bytes`, representing data in the memory region.
+
+## [Block](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Program.scala#L40)
+
+A basic block. Basic blocks in the context of this IR are consecutive sequences of instructions without a jump.
+
+- `label`       : unique identifier for this block. This is the label that BAP gave it which has propagated through (its effectively a "BAP Address").
+- `address`     : offset of the start of this block in the binary.
+- `statements`  : sequence of [statements](#statement) in the block.
+- `jumps`       : a jump from this block to another block - because our blocks are basic blocks, this will either be a single (direct|indirect) call, one [`GoTo`](#goto) call representing a loop, or two [`GoTo`](#goto) calls representing a conditional branch.
+
+These sets are calculated and stored in the block also:
+
+- `calls`       : names of functions (jumps) from this block which have been resolved (i.e. direct calls).
+- `modifies`    : memory regions that are modified within this block.
+- `locals`      : registers accessed during this block.
+
+## [Statement](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Statement.scala#L5)
+
+An expression (`rhs`) which is evaluated and stored into a register (`lhs`). For example, `R2 := 3bv32 + 20bv32` is a statement, with `lhs: R2` and `rhs: Expression(3bv32 + 20bv32)`.
+
+- `modifies`    : memory regions that this statement modifies.
+- `locals`      : registers that this statement accesses (writing or reading).
+
+## [LocalAssign](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Statement.scala#L11)
+
+Assigning a value to a local variable. Local in this context means local to the procedure scope. 
+
+- `modifies`    : empty for local.
+- `locals`      : registers that this statement accesses (writing or reading).
+
+## [MemoryAssign](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Statement.scala#L17)
+
+Assigning a value to some memory region. A memory region can be on the stack, in the heap, or global.
+
+- `modifies`    : memory regions that this statement modifies (`lhs` of statement).
+- `locals`      : registers that this statement accesses (writing or reading).
+
+
+## [Jump](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Statement.scala#L24)
+
+A jump from this point in the program to another part in the program.
+
+- `modifies`    : currently unused. NOTE: is this deprecated?
+- `locals`      : dependencies for this jump. For example, a `goto` instruction will depend on some expression involving CPU flags. For procedure calls, these are parameters passed to the function call.
+- `calls`       : currently unused. NOTE: is this deprecated?
+
+## [GoTo]()
+
+## [DirectCall]()
+
+## [IndirectCall]()
+
+## [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235)
+These all then depend [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L5), which contain representations for instructions to be evaluated / left symbolic, such as [literals](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L26) and [binary operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L222). [Boogie uses `BitVectors`](https://boogie-docs.readthedocs.io/en/latest/LangRef.html) for register values, and so operations in the BASIL IR are also represented as [`BitVector` operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235).
 
 # Analyses
 

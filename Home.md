@@ -1,5 +1,5 @@
 
-# Basil Wiki
+# BASIL Wiki
 Welcome to the BASIL wiki! 
 
 ## What is BASIL?
