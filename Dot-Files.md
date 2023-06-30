@@ -1,5 +1,5 @@
 
-## [Overall Structure](Home.md#what-is-basil)
+## [Overall Structure](/uq-pac/bil-to-boogie-translator/wiki/home#what-is-basil)
 
 ```d
 digraph OverallStructure {
@@ -32,7 +32,7 @@ digraph OverallStructure {
 	Boogie -> "SMT Solver";
 }
 ```
-## [Parser](Program-Structure.md#adt-to-basil-ir)
+## [Parser](/uq-pac/bil-to-boogie-translator/wiki/program-structure#adt-to-basil-ir)
 
 ```d
 digraph AdtParsing {
@@ -109,7 +109,7 @@ digraph AdtParsing {
 
 ```
 
-## [Basil IR](Program-Structure.md#basil-ir)
+## [Basil IR](/uq-pac/bil-to-boogie-translator/wiki/program-structure#basil-ir)
 
 ```d
 digraph BasilIR {
