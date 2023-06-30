@@ -12,18 +12,18 @@ We use a lifter (currently [BAP](https://github.com/BinaryAnalysisPlatform/bap))
 
 ## Wiki Contents
 
-### [Developing](Development.md)
-- [Intellij](Development.md#getting-started-with-intellij)
-- [VSCode](Development.md#getting-started-with-vscode)
+### [Developing](/uq-pac/bil-to-boogie-translator/wiki/development)
+- [Intellij](/uq-pac/bil-to-boogie-translator/wiki/development#getting-started-with-intellij)
+- [VSCode](/uq-pac/bil-to-boogie-translator/wiki/development#getting-started-with-vscode)
 
-### [Program Structure](Program-Structure.md)
-- [ADT to BASIL IR translating](Program-Structure.md#adt-to-basil-ir)
-- [BASIL IR](Program-Structure.md#basil-ir)
-- [Analyses](Program-Structure.md#analyses)
+### [Program Structure](/uq-pac/bil-to-boogie-translator/wiki/program-structure)
+- [ADT to BASIL IR translating](/uq-pac/bil-to-boogie-translator/wiki/program-structure#adt-to-basil-ir)
+- [BASIL IR](/uq-pac/bil-to-boogie-translator/wiki/program-structure#basil-ir)
+- [Analyses](/uq-pac/bil-to-boogie-translator/wiki/program-structure#analyses)
 
 ### Misc
-- [`.dot` files for this Wiki](Dot-Files.md)
-- [Verification status of examples](Examples.md)
+- [`.dot` files for this Wiki](/uq-pac/bil-to-boogie-translator/wiki/dot-files)
+- [Verification status of examples](/uq-pac/bil-to-boogie-translator/wiki/examples)
 
 ## Open Source Licence
 
