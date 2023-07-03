@@ -151,7 +151,13 @@ Call to a procedure given by an expression which has not been resolved / evaluat
 ## [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235)
 All the above then depend [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L5), which contain representations for instructions to be evaluated / left symbolic, such as [literals](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L26) and [binary operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L222). [Boogie uses `BitVectors`](https://boogie-docs.readthedocs.io/en/latest/LangRef.html) for register values, and so operations in the BASIL IR are also represented as [`BitVector` operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235).
 
+# CFG Construction
+
+TODO: being refactored.
+
 # Analyses
+
+TODO: this will change when the `CFG` is refactored.
 
 ## Analysis and Solvers
 
