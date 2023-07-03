@@ -97,6 +97,8 @@ An expression (`rhs`) which is evaluated and stored into a register (`lhs`). For
 
 Assigning a value to a local variable. Local in this context means local to the procedure scope. 
 
+- `lhs`         : variable (local) which stores the evaluation of the `rhs` is stored in
+- `rhs`         : expression to be evaluated and stored in `lhs`
 - `modifies`    : empty for local.
 - `locals`      : registers that this statement accesses (writing or reading).
 
@@ -104,7 +106,9 @@ Assigning a value to a local variable. Local in this context means local to the 
 
 Assigning a value to some memory region. A memory region can be on the stack, in the heap, or global.
 
-- `modifies`    : memory regions that this statement modifies (`lhs` of statement).
+- `lhs`         : memory region that the evaluation of the `rhs` is stored in
+- `rhs`         : [`MemoryStore`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L303) expression to be evaluated and stored at memory region specified in `lhs`
+- `modifies`    : [`Memory`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L335) regions that this statement modifies (`lhs` of statement).
 - `locals`      : registers that this statement accesses (writing or reading).
 
 
@@ -116,14 +120,36 @@ A jump from this point in the program to another part in the program.
 - `locals`      : dependencies for this jump. For example, a `goto` instruction will depend on some expression involving CPU flags. For procedure calls, these are parameters passed to the function call.
 - `calls`       : currently unused. NOTE: is this deprecated?
 
-## [GoTo]()
+## [GoTo](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Statement.scala#L31)
 
-## [DirectCall]()
+A jump directly to a specified address (Block in this instance), without any form of stack preparation or function prologue. Used in loops and conditionals.
 
-## [IndirectCall]()
+- `target`      : the `Block` to jump to.
+- `condition`   : if this is a conditional jump, the expression being evaluated to decide whether to jump
+- `modifies`    : currently unused.
+- `locals`      : any `Variable` used by the conditional expression, if this is a conditional jump.
+
+## [DirectCall](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Statement.scala#L41)
+
+Call to a procedure which is known.
+
+- `target`      : the `Procedure` to jump to.
+- `condition`   : if this is a conditional jump, the expression being evaluated to decide whether to jump.
+- `returnTarget`: the `Block` to jump back to upon execution finish.
+- `locals`      : any `Variable` used by the conditional expression, if this is a conditional jump.
+- `calls`       : any `Procedure` that is called within the target of this call.
+
+## [IndirectCall](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Statement.scala#L51)
+
+Call to a procedure given by an expression which has not been resolved / evaluated yet.
+
+- `target`      : the `Variable` storing the address to jump to.
+- `condition`   : if this is a conditional jump, the expression being evaluated to decide whether to jump.
+- `returnTarget`: the `Block` to jump back to upon execution finish.
+- `locals`      : any `Variable` used by the conditional expression, if this is a conditional jump.
 
 ## [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235)
-These all then depend [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L5), which contain representations for instructions to be evaluated / left symbolic, such as [literals](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L26) and [binary operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L222). [Boogie uses `BitVectors`](https://boogie-docs.readthedocs.io/en/latest/LangRef.html) for register values, and so operations in the BASIL IR are also represented as [`BitVector` operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235).
+All the above then depend [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L5), which contain representations for instructions to be evaluated / left symbolic, such as [literals](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L26) and [binary operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L222). [Boogie uses `BitVectors`](https://boogie-docs.readthedocs.io/en/latest/LangRef.html) for register values, and so operations in the BASIL IR are also represented as [`BitVector` operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235).
 
 # Analyses
 
