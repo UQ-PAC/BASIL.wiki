@@ -50,7 +50,7 @@ For example, `exp` and `term` are subclasses of `ADT`, and thus in the grammar w
 
 # BASIL IR
 
-The internal IR is designed such that it will translate easily to Boogie's IVL. The layout of a program is given:
+The internal IR is designed such that it will translate easily to Boogie's IVL. The structure of the IR is given:
 
 ![](images/basil_ir.png)
 
