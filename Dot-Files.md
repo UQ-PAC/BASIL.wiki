@@ -210,3 +210,60 @@ digraph BasilIR {
 }
 
 ```
+
+## [CFG Nodes](/uq-pac/bil-to-boogie-translator/wiki/program-structure#nodes)
+
+```d
+digraph CfgNodes {
+	
+	/* Styles */
+	node[shape=box, fixedsize="True", width="2.2", height="1"];
+	graph[splines=ortho]
+
+	/* Node Groups */
+	CfgNode[group=g1];
+	CfgNodeWithData[group=g1];
+	CfgFunctionEntryNode[group=g2];
+	CfgCommandNode[group=g3];
+
+	/* Relations */
+	CfgNode -> CfgNodeWithData [minlen=2];
+
+	
+	CfgNodeWithData -> CfgFunctionEntryNode
+	CfgNodeWithData -> CfgFunctionExitNode
+
+	CfgNodeWithData -> CfgCommandNode [minlen = 2]
+
+	CfgCommandNode -> CfgStatementNode 
+	CfgCommandNode -> CfgJumpNode
+	CfgCommandNode -> CfgGhostNode
+
+
+	CfgNode -> CfgCallReturnNode 
+	CfgNode -> CfgCallNoReturnNode
+	CfgNode -> CfgProcedureReturnNode
+}
+
+```
+
+## [CFG Nodes](/uq-pac/bil-to-boogie-translator/wiki/program-structure#edges)
+
+```d
+digraph CfgEdges {
+	
+	/* Styles */
+	node[shape=box, fixedsize="True", width="2.2", height="1"];
+	graph[splines=ortho]
+
+	/* Relations */
+	CfgEdge -> RegularEdge;
+	CfgEdge -> IntraprocEdge;
+
+	CfgEdge -> InterprocEdge;
+
+	InterprocEdge -> InlineEdge;
+	InterprocEdge -> InterprocCallEdge;
+}
+
+```
