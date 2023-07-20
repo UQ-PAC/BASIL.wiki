@@ -286,6 +286,26 @@ In the CFG representation, these are depicted as dashed green lines. Note though
 
 ## Construction
 
+The CFG takes a [`Basil IR`](#basil-ir) as input. The start of this process is in [`fromIR`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L579), and the rough algorithm is given below, though it's best to read through the code simultaneously:
+
+1. For each known procedure in the IR, produce an intra-procedural CFG for that procedure
+
+    a. Start with [`CfgFunctionEntryNode`](#cfgfunctionentrynode)
+    
+    b. If this procedure has no contents, then connect it directly to an [`CfgFunctionExitNode`](#cfgfunctionexitnode). If this happens it is likely the case that we choose to treat this function as a stub (e.g., in the case of library functions such as `printf`)
+
+    c. Recursively visit [blocks](#block) within this procedure.
+
+    ci. If the block has no statements, then treat its jump as the start of the block. If this is a [GoTo](#goto) then use a [ghost node](#cfgghostnode) as the start of the block. 
+    
+    cii. If the block has at least 1 statement, then iterate through them, linking each statement to the next via [`RegularEdge`s](#regularedge). Link the last statement in the sequence to the jump.
+
+    ciii. After processing statements (if there were any), resolve the call. Targets of calls are blocks: if we have visited the target before, then create an edge between this call and the start of that block and return. Otherwise, visit that node - thus the recursive nature.
+
+2. While not at the specified in-line depth, for each leaf call node, inline that call
+
+3. For all leftover leaf call nodes, link the calls to their associated target procedures via an [`InterprocCallEdge`](#interproccalledge)
+
 ## Design Choices
 
 # Analyses
