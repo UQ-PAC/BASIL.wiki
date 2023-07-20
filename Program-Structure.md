@@ -151,9 +151,142 @@ Call to a procedure given by an expression which has not been resolved / evaluat
 ## [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235)
 All the above then depend [Expressions](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L5), which contain representations for instructions to be evaluated / left symbolic, such as [literals](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L26) and [binary operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L222). [Boogie uses `BitVectors`](https://boogie-docs.readthedocs.io/en/latest/LangRef.html) for register values, and so operations in the BASIL IR are also represented as [`BitVector` operations](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/171c67d3765a2fbd810440a3f5ee7617f63f9b0b/src/main/scala/ir/Expr.scala#L235).
 
-# CFG Construction
+# CFG
 
-TODO: being refactored.
+Here we'll discuss the use of an internal CFG, how it is structured, how it is constructed, and the reasoning for some of the design choices.
+
+## Purpose
+
+We take in a binary, which is lifted to some intermediary language, which is then translated to our Basil IR. The purpose of the IR is to provide a representation of the semantics of a program, with as little modification as possible. However, when we perform an analysis, we may wish to make some modifications to the structure we're analysing. Additionally we wish to perform analyses at an instruction level, whereas by default an IR operates at a basic block level and does not provide an easy way to traverse it in a more granular way - this in effect actually makes the "CFG" we use not technically a CFG, as our nodes are not basic blocks as is traditional, but individual instructions. 
+
+Using a CFG also means we can track results of analyses without modifying the IR - for example, if we perform a value set analysis that can then feed into another analysis, we can do so without affecting the underlying semantics of the program, which later is translated to Boogie.
+
+## Nodes
+
+Nodes are distinguished by a few factors, with the hierarchy given:
+
+![](images/cfg_nodes.png) 
+
+We'll breakdown what each represents:
+
+### [`CfgNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L102)
+
+This is the base upon which all other node types are built. All CFG nodes store:
+
+- `predIntra` : the nodes preceeding this one that are walked by an intra-procedural analysis
+- `predInter` : as above, but for inter-procedural analysis
+- `succIntra` : the nodes proceeding this one that are walked by an intra-procedural analysis
+- `succInter` : as above, but for inter-procedural analysis
+
+- `pred(intra: Boolean)` : accessor returning predecessor nodes. If `intra` is true, then only walk intra-procedural edges. Otherwise, only walk inter-procedural edges.
+- `predEdges(intra: Boolean)` : accessor that instead of returning nodes, returns the associated [edge](#edges).
+- `predConds(intra: Boolean)`: accessor that instead of returning nodes, returns a tuples of (node, condition) representing a condition associated with the node, if one exists (`TrueLiteral` if no condition exists).
+- `succ(intra: Boolean)` : as above, but for successor nodes.
+- `succEdges(intra: Boolean)` : as above, but for successor edges.
+- `succConds(intra: Boolean)` : as above, but for successor nodes with conditions.
+- `id` : a unique identifier for this node.
+- `copyNode` : this duplicates the current node, but clears stored edges. A unique node ID is created for the new node.
+
+### [`CfgProcedureReturnNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L244)
+
+Used for indirect calls which are identified as returning from this procedure to the caller. e.g. if f calls g, and then g wants to return from its context back to f. This then links straight to the `CfgFunctionExitNode` associated with the current context.
+
+### [`CfgCallNoReturnNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L267)
+
+Some calls don't have a specified return block. In large these are erroneous reportings from the lifter (e.g. missed indirect calls or weird compiler optimisations), though can arise in cases where it's not expected a procedure call will return (e.g. a call to a function with an infinite loop, or a fork). This node is a convenience for analyses to signify this behaviour. It links straight to the `CfgFunctionExitNode` as well.
+
+### [`CfgCallReturnNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L288)
+
+Most calls (direct or indirect) will specify an address which is to be returned to after the target of the call has returned. This node is used as a stepping stone between the return of a target's execution and that return address - it is a convenience for analyses to be able to update upon restoring a context.
+
+### [`CfgNodeWithData`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L201)
+
+This is a parent trait which enables implementers to store data. Nodes which subtype this are associated with some part of the IR, and thus store the "data" they're representing, and their originating block.
+
+- `data` : what this node is representing (e.g. a statement in the IR)
+- `block` : the block in the IR that this `data` comes from
+
+### [`CfgFunctionEntryNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L209)
+
+This represents the start of a procedure. 
+
+- `data` : the [`Procedure`](#procedure) that this node is the start of.
+
+### [`CfgFunctionExitNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L224)
+
+This represents the end of a procedure.
+
+- `data` : the [`Procedure`](#procedure) that this node is the end of.
+
+### [`CfgCommandNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L301)
+
+A parent trait joining nodes that represent commands in a procedure together.
+
+### [`CfgStatementNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L305)
+
+CFG representation of a [statement](#statement) in the IR.
+
+- `data` : [`Statement`](#statement)
+
+### [`CfgJumpNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L321)
+
+CFG representation of a [jump](#jump) in the IR. This really on represents [`DirectCall`](#directcall)s and [`IndirectCall`](#indirectcall)s, as [`GoTo`](#goto)s are resolved as edges (with one notable exception, for which [`CfgGhostNode`](#cfgghostnode) exists)
+
+- `data` : [`Jump`](#jump)
+
+### [`CfgGhostNode`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L339)
+
+This is a general purpose node that can provide CFG convenience, but which has no semantic meaning in terms of the IR. 
+
+For example, in the specific case that a block has no statements, but has for its jump a [`GoTo`](#goto) call, we use this as the "start" of the block. If we didn't, then there would be no node in the CFG for which other jumps would jump to if they wanted to jump to this "block" in that case.
+
+- `data` : NOP
+
+## Edges
+
+We distinguish between some edges to enable us to store the inter and intra procedural CFG in the same data structure. 
+
+![](images/cfg_edges.png) 
+
+### [`CfgEdge`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L28)
+
+The parent trait. CFG edges are directed, and all edges must contain:
+
+- `from` : the originating CFG node.
+- `to` : the destination CFG node.
+- `cond` : the condition connecting `from` to `to`. This is by default a `TrueLiteral`, which encodes the fact the edge is "unconditional".
+
+### [`RegularEdge`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L36)
+
+Regular edges encode "normal" instruction flow, i.e., where the distinction between intra and inter is not important. Most [statement](#statement) nodes will be connected via a regular edge.
+
+In the CFG representation, these are depicted as solid black lines.
+
+### [`IntraprocEdge`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L43)
+
+These encode an intraprocedural connection. This is used to connect a call node with its return node directly, so that if an analysis does not wish to follow calls, it can "skip" over it - i.e., walk the intraprocedural CFG.
+
+In the CFG representation, these are depicted as dashed blue lines.
+
+### [`InterprocEdge`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L49)
+
+This is a parent type, as we distinguish between two tyes of interprocedural edges: [inlined edges](#inlineedge), and [calls](#interproccalledge).
+
+### [`InlineEdge`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L56)
+
+These are used to connect a call with an inlined copy of its target procedure. These are a type of interprocedural edge as we wish to skip inlined procedures if walking the intra-procedural CFG. 
+
+In the CFG representation, these are depicted as dashed red lines.
+
+### [`InterprocCallEdge`](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L63)
+
+These connect a call with the intra-procedural CFG of its target. We don't add an edge coming back to the calling context, as that would require a stateful CFG - thus the analysis must track where it called from, and when it comes to the callee's exit, return to the context it came from. 
+
+In the CFG representation, these are depicted as dashed green lines. Note though that these are by default disabled in the `.dot` generation as they can make the visualisation hard to look at. To enable them, uncomment [this](https://github.com/UQ-PAC/bil-to-boogie-translator/blob/ef0b648417d393248fd0fb9c1bde951aea0658b2/src/main/scala/analysis/Cfg.scala#L522).
+
+## Construction
+
+## Design Choices
 
 # Analyses
 
@@ -162,3 +295,5 @@ TODO: this will change when the `CFG` is refactored.
 ## Analysis and Solvers
 
 ## Supported Analyses
+
+# Boogie Translation

@@ -19,6 +19,7 @@ We use a lifter (currently [BAP](https://github.com/BinaryAnalysisPlatform/bap))
 ### [Program Structure](/uq-pac/bil-to-boogie-translator/wiki/program-structure)
 - [ADT to BASIL IR translating](/uq-pac/bil-to-boogie-translator/wiki/program-structure#adt-to-basil-ir)
 - [BASIL IR](/uq-pac/bil-to-boogie-translator/wiki/program-structure#basil-ir)
+- [CFG](/uq-pac/bil-to-boogie-translator/wiki/program-structure#cfg)
 - [Analyses](/uq-pac/bil-to-boogie-translator/wiki/program-structure#analyses)
 
 ### Misc
