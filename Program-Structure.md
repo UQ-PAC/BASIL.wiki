@@ -308,9 +308,33 @@ The CFG takes a [`Basil IR`](#basil-ir) as input. The start of this process is i
 
 ## Design Choices
 
+Below are some explanations for features of the CFG.
+
+### Context Sensitivity
+
+Many inter-procedural analyses require a notion of context, to track how "deep" into procedure calls you are (e.g., a call stack). This lets them analyse calls to the same function that may affect memory / registers differently, and analyse those effects.
+
+To accomplish this, we can either have the CFG keep track of how deep into a function call it is, or we can require analyses to implement some form of context tracking. The decision was that this would be the job of analyses (with the notable exception of in-lining, which is a form of context creation done at the CFG level, though this is inefficient and not depended upon). 
+
+There are a couple reasons for this:
+
+1. If the CFG were to implement this, then it would need to be stateful, and it would need to provide a way for analyses to walk the CFG. This has two detractors:
+
+    a. The CFG's state would need to be reset on each analysis run - this is akin to recreating the CFG for each run of analyses, which is one of the problems we had before that this CFG structure sought to solve.
+
+    b. The API for walking the CFG would change considerably - it would require a refactor of how both the analyses and CFG work in a way that deviates from TIP, which is a tool we seek to align ourselves with. 
+    
+    (a.) and (b.) are dependent on each other
+
+2. By moving this responsibility from the CFG to the analyses we permit different notions of context sensitivity to be implemented. Analyses which function better with specific ideas of context sensitivity can then be supported, and these can be fine tuned for the situation. If this were done in the CFG, then different APIs would have to be exposed, and the CFG would potentially become cumbersome.
+
+### Edge Storage in Nodes
+
+As of writing, nodes store four distinct sets - one each of `intra` and `inter` procedural edges for outgoing and incoming edges. There is an immediate problem with this on the amount of space it takes to store these, and why they couldn't be combined. The answer is that they can be combined, though this creates its own problems. We could instead store all `intra` / `inter` procedural edges for a node in the same outgoing / incoming set and upon request filter these out dependent on whether we walk the intra- or inter- procedural CFG. The complication with this is that the accessors `succ` and `pred` which would perform this filter are called quite frequently within analyses, and `filter` can be a computationally expensive function. Thus it was chosen to cache these results to save on extra computations - this can be changed in future if need be. 
+
 # Analyses
 
-TODO: this will change when the `CFG` is refactored.
+TODO: this will change when the analyses are restructured. 
 
 ## Analysis and Solvers
 
