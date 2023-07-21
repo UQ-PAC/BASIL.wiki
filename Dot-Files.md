@@ -247,7 +247,7 @@ digraph CfgNodes {
 
 ```
 
-## [CFG Nodes](/uq-pac/bil-to-boogie-translator/wiki/program-structure#edges)
+## [CFG Edges](/uq-pac/bil-to-boogie-translator/wiki/program-structure#edges)
 
 ```d
 digraph CfgEdges {
