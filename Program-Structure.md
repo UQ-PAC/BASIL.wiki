@@ -336,6 +336,8 @@ As of writing, nodes store four distinct sets - one each of `intra` and `inter` 
 
 TODO: this will change when the analyses are restructured. 
 
+https://uq-pac.github.io/bil-to-boogie-translator/analysis/solvers/LatticeSolver.html
+
 ## Analysis and Solvers
 
 ## Supported Analyses
