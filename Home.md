@@ -2,6 +2,8 @@
 # BASIL Wiki
 Welcome to the BASIL wiki! 
 
+[Api Documentation](https://uq-pac.github.io/bil-to-boogie-translator/)
+
 ## What is BASIL?
 
 BASIL generates semantically correct Boogie source files (`.bpl`) from AArch64/ARM64 binaries, with the intent of reasoning about concurrent programs through a rely-guarantee framework.
