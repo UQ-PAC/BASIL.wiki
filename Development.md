@@ -78,3 +78,13 @@ fix this you can try a few things:
 - Restarting debugger
 - Force Metals to re-import your build
 - Change debugger to launch project with debugging flags instead of attaching to a debugger
+
+### Profiling
+
+We can get a flame graph of a profile with linux perf using async profiler
+
+This may require `sudo sysctl kernel.perf_event_paranoid=1`
+
+```
+java -agentpath:/path/to/libasyncProfiler.so=start,file=profile.html -jar <basil args>
+```
