@@ -78,7 +78,7 @@ A basic block. Basic blocks in the context of this IR are consecutive sequences 
 - `label`       : unique identifier for this block. This is the label that BAP gave it which has propagated through (its effectively a "BAP Address").
 - `address`     : offset of the start of this block in the binary.
 - `statements`  : sequence of [statements](#statement) in the block.
-- `jumps`       : a jump from this block to another block - because our blocks are basic blocks, this will either be a single (direct|indirect) call, one [`GoTo`](#goto) call representing a loop, or two [`GoTo`](#goto) calls representing a conditional branch.
+- `jumps`       : a sequence of one or more jumps from this block to other blocks or procedures. A jump will either be a (direct|indirect) call to a procedure or a [`GoTo`](#goto) statement to another block.
 
 These sets are calculated and stored in the block also:
 
