@@ -1,8 +1,8 @@
 
 # BASIL Wiki
-Welcome to the BASIL wiki! 
 
-[Api Documentation](https://uq-pac.github.io/bil-to-boogie-translator/)
+
+This Wiki is no longer updated, for current documentation see: [/docs](https://github.com/UQ-PAC/BASIL/tree/main/docs)
 
 ## What is BASIL?
 
